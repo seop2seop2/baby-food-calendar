@@ -48,20 +48,24 @@ test('an update caches fresh files even while the browser cache holds old ones',
     const page = await (await browser.newContext()).newPage();
     await page.goto(server.url);
     await waitForWorker(page);
+    // 지금의 CACHE 이름 뒤에 '-next'를 붙여 '새 버전'을 흉내 낸다.
+    const sw = readFileSync(join(ROOT, 'sw.js'), 'utf8');
+    const current = sw.match(/const CACHE = "([^"]+)";/)[1];
+    const next = `${current}-next`;
     server.override('css/app.css', `${readFileSync(join(ROOT, 'css/app.css'), 'utf8')}\n/* updated */\n`);
-    server.override('sw.js', readFileSync(join(ROOT, 'sw.js'), 'utf8').replace('"ifood-v1"', '"ifood-v2"'));
-    const cached = await page.evaluate(async () => {
+    server.override('sw.js', sw.replace(`"${current}"`, `"${next}"`));
+    const cached = await page.evaluate(async (name) => {
       const registration = await navigator.serviceWorker.getRegistration();
       await registration.update();
       for (let i = 0; i < 100; i++) {
-        if (await caches.has('ifood-v2')) {
-          const response = await (await caches.open('ifood-v2')).match('css/app.css');
+        if (await caches.has(name)) {
+          const response = await (await caches.open(name)).match('css/app.css');
           if (response) return response.text();
         }
         await new Promise((resolve) => setTimeout(resolve, 100));
       }
       return null;
-    });
+    }, next);
     assert.ok(cached !== null, 'the new version was cached');
     assert.ok(cached.includes('/* updated */'), 'the new cache holds the updated stylesheet');
   } finally {

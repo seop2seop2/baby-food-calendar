@@ -105,6 +105,15 @@ test('a resize while writing re-lays out without taking the slot away (Review Fo
   assert.equal($('#calendar').style.getPropertyValue('--line'), '16px');
 });
 
+// iOS에서는 두 손가락으로 확대하면 innerHeight(보이는 영역)가 줄어든다. 칸 높이는 페이지 크기를 따라야 한다.
+test('pinch zoom does not shrink the slots', async () => {
+  Object.defineProperty(document.documentElement, 'clientHeight', { value: 1000, configurable: true });
+  Object.defineProperty(window, 'innerHeight', { value: 300, configurable: true });
+  window.dispatchEvent(new window.Event('resize'));
+  await wait(50);
+  assert.equal($('#calendar').classList.contains('scroll'), false);
+});
+
 test('leaving an empty slot keeps the same element for handwriting', () => {
   const first = slot('2027-01-07', 1, 1);
   first.focus();

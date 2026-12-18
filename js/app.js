@@ -72,7 +72,9 @@ export function initApp({ window, document, storage, clock = () => new Date() })
   function measure(settings) {
     const weeks = buildMonthGrid(year, month).length;
     const bottomInset = parseFloat(window.getComputedStyle(document.body).paddingBottom) || 0;
-    const available = window.innerHeight - calendar.getBoundingClientRect().top - bottomInset - 2;
+    // 두 손가락 확대 중에는 innerHeight(보이는 영역)가 줄어든다. 칸 높이는 페이지 높이를 기준으로 정한다.
+    const pageHeight = document.documentElement.clientHeight || window.innerHeight;
+    const available = pageHeight - calendar.getBoundingClientRect().top - bottomInset - 2;
     return { available, layout: computeLayout({ available, weeks, slots: settings.slots }) };
   }
 

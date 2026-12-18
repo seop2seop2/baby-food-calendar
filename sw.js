@@ -2,7 +2,7 @@
 // 앱 파일을 고쳐 다시 올릴 때는 CACHE 값을 올려야(ifood-v2 등) 기기에 새 버전이 반영된다.
 // 같은 github.io 계정의 다른 프로젝트 페이지와 캐시 저장소를 함께 쓰므로, 'ifood-'로 시작하는 캐시만 다룬다.
 
-const CACHE = "ifood-v1";
+const CACHE = "ifood-v2";
 const ASSETS = [
   "./",
   "./index.html",

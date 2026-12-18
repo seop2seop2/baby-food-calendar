@@ -154,7 +154,9 @@ body {
   -webkit-appearance: none;
   appearance: none;
 }
-.slot-input { border-bottom: 1px dotted #c4c4c4; outline: none; }
+/* 빈칸(입력칸)은 16px로 둔다. 16px보다 작으면 iOS가 칸을 누를 때 화면을 저절로 확대한다.
+   다 쓴 재료(.slot-item)는 위의 칸 폭 기준 글자 크기를 그대로 쓴다. */
+.slot-input { font-size: 16px; border-bottom: 1px dotted #c4c4c4; outline: none; }
 .slot-input:focus { background: #fff6cc; }
 .slot-item { border-bottom: 1px solid #ececec; cursor: pointer; }
 
