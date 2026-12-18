@@ -1,0 +1,15 @@
+{
+  "name": "baby-food-calendar",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/unit/*.test.mjs",
+    "test:e2e": "node --test --test-concurrency=1 tests/e2e/*.test.mjs",
+    "icons": "node tools/make-icons.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0",
+    "playwright": "^1.63.0",
+    "sharp": "^0.35.6"
+  }
+}
