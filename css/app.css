@@ -1,0 +1,177 @@
+/* 벽걸이 달력처럼 단순한 흑백 위주. 높이 값은 js/layout.js의 OVERHEAD_PX(34)와 맞물린다:
+   .day 위아래 여백 3+3, .date-num 15, .meal-head 12, .day 아래 테두리 1. */
+
+:root {
+  --ink: #1a1a1a;
+  --muted: #8a8a8a;
+  --rule: #d0d0d0;
+  --sunday: #d32f2f;
+  --today: #1f5fbf;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+html,
+body {
+  margin: 0;
+  overscroll-behavior: none;
+}
+
+body {
+  font-family: -apple-system, "Apple SD Gothic Neo", sans-serif;
+  color: var(--ink);
+  background: #fff;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  -webkit-text-size-adjust: 100%;
+}
+
+/* 상단 막대 */
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 6px 8px;
+}
+.nav { display: flex; align-items: center; gap: 6px; }
+#month-title {
+  margin: 0;
+  min-width: 7.5em;
+  font-size: 20px;
+  font-weight: 600;
+  text-align: center;
+}
+.topbar button {
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 4px 10px;
+}
+.nav button { font-size: 20px; line-height: 1; padding: 2px 12px 4px; }
+.setting { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.seg { display: inline-flex; }
+.seg button { border-radius: 0; margin-left: -1px; }
+.seg button:first-child { margin-left: 0; border-radius: 6px 0 0 6px; }
+.seg button:last-child { border-radius: 0 6px 6px 0; }
+.seg button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.backup { display: flex; gap: 6px; margin-left: auto; }
+
+/* 요일 머리글 */
+.weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  padding: 2px 0;
+  border-bottom: 1px solid var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+.weekdays span:first-child { color: var(--sunday); }
+
+/* 달력 */
+#calendar { position: relative; display: block; }
+.calendar.scroll {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.day {
+  min-width: 0;
+  padding: 3px 2px;
+  border-right: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+.week .day:last-child { border-right: 0; }
+.day.outside { background: #fafafa; }
+
+.date-num {
+  height: 15px;
+  padding: 0 3px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 15px;
+}
+.sunday .date-num { color: var(--sunday); }
+.today .date-num {
+  width: fit-content;
+  min-width: 17px;
+  border-radius: 8px;
+  background: var(--today);
+  color: #fff;
+  text-align: center;
+}
+
+.meal-head {
+  display: flex;
+  height: 12px;
+  font-size: 11px;
+  line-height: 12px;
+  color: var(--muted);
+}
+.meal-head span { flex: 1; text-align: center; }
+
+.meals { display: flex; }
+.meal { flex: 1; min-width: 0; padding: 0 2px; }
+.meal + .meal { border-left: 1px dashed var(--rule); }
+
+.slot-input,
+.slot-item {
+  display: block;
+  width: 100%;
+  height: var(--line);
+  margin: 0;
+  padding: 0 2px;
+  font: inherit;
+  font-size: var(--font);
+  line-height: calc(var(--line) - 1px);
+  color: var(--ink);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.slot-input { border-bottom: 1px dotted #c4c4c4; outline: none; }
+.slot-input:focus { background: #fff6cc; }
+.slot-item { border-bottom: 1px solid #ececec; cursor: pointer; }
+
+/* 용량 창 */
+#item-dialog {
+  width: min(320px, 90vw);
+  padding: 16px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+}
+#item-dialog::backdrop { background: rgba(0, 0, 0, 0.25); }
+.item-form { display: grid; gap: 10px; font-size: 16px; }
+#item-title { margin: 0; font-weight: 600; }
+.item-form label { display: flex; align-items: center; gap: 8px; }
+.item-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 18px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+}
+.item-form select { padding: 6px; font: inherit; font-size: 16px; }
+#item-error { min-height: 1.2em; margin: 0; font-size: 14px; color: var(--sunday); }
+.item-actions { display: flex; justify-content: space-between; }
+.item-actions button {
+  padding: 6px 16px;
+  font: inherit;
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+}
+#item-delete { color: var(--sunday); }

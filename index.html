@@ -2,9 +2,43 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="이유식 달력">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#ffffff">
   <title>이유식 식단 달력</title>
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
+  <header class="topbar">
+    <div class="nav">
+      <button id="prev-month" type="button" aria-label="이전 달">‹</button>
+      <h1 id="month-title"></h1>
+      <button id="next-month" type="button" aria-label="다음 달">›</button>
+    </div>
+    <div class="setting"><span>끼니 수</span>
+      <div class="seg" id="meals-seg" role="group" aria-label="끼니 수">
+        <button type="button" data-value="2">2끼</button><button type="button" data-value="3">3끼</button>
+      </div>
+    </div>
+    <div class="setting"><span>한 끼 칸 수</span>
+      <div class="seg" id="slots-seg" role="group" aria-label="한 끼 칸 수">
+        <button type="button" data-value="5">5</button><button type="button" data-value="6">6</button><button type="button" data-value="7">7</button>
+      </div>
+    </div>
+    <div class="backup">
+      <button id="backup-save" type="button">백업 저장</button>
+      <button id="backup-load" type="button">불러오기</button>
+      <input id="backup-file" type="file" accept=".json,application/json" hidden>
+    </div>
+  </header>
+  <div class="weekdays" aria-hidden="true"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+  <main id="calendar"></main>
+
   <dialog id="item-dialog">
     <div class="item-form">
       <p id="item-title"></p>
@@ -15,5 +49,7 @@
       <div class="item-actions"><button id="item-delete" type="button">삭제</button><button id="item-close" type="button">닫기</button></div>
     </div>
   </dialog>
+
+  <script type="module" src="./js/main.js"></script>
 </body>
 </html>
