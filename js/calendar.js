@@ -20,11 +20,7 @@ export function renderCalendar(root, view, handlers) {
   const doc = root.ownerDocument;
   root[HANDLERS] = handlers;
   bindOnce(root);
-
-  root.classList.add('calendar');
-  root.classList.toggle('scroll', layout.scroll);
-  root.style.setProperty('--line', `${layout.lineHeight}px`);
-  root.style.setProperty('--font', `${layout.fontSize}px`);
+  applyLayout(root, layout);
 
   const rows = buildMonthGrid(year, month).map((week) => {
     const row = doc.createElement('div');
@@ -35,6 +31,14 @@ export function renderCalendar(root, view, handlers) {
     return row;
   });
   root.replaceChildren(...rows);
+}
+
+// 줄 높이·글자 크기·스크롤 여부만 바꾼다. 칸 요소는 그대로 두므로 쓰고 있는 칸이 유지된다.
+export function applyLayout(root, layout) {
+  root.classList.add('calendar');
+  root.classList.toggle('scroll', layout.scroll);
+  root.style.setProperty('--line', `${layout.lineHeight}px`);
+  root.style.setProperty('--font', `${layout.fontSize}px`);
 }
 
 // 펜슬로 이웃 칸에 쓰는 중에도 초점이 흔들리지 않도록, 바뀐 칸 하나만 갈아 끼운다.

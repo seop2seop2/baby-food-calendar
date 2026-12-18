@@ -1,20 +1,12 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { startServer, launchBrowser } from './helpers.mjs';
+import { startServer, launchBrowser, openApp, PORTRAIT, LANDSCAPE, SHOTS } from './helpers.mjs';
 import { OVERHEAD_PX } from '../../js/layout.js';
-
-// 아이패드 미니(8.3인치)의 화면 크기(pt). 오늘은 2027-01-27로 고정한다(1월의 다섯째 주).
-const PORTRAIT = { width: 744, height: 1133 };
-const LANDSCAPE = { width: 1133, height: 744 };
-const SHOTS = fileURLToPath(new URL('./screenshots/', import.meta.url));
 
 let server;
 let browser;
 
 before(async () => {
-  mkdirSync(SHOTS, { recursive: true });
   server = await startServer();
   browser = await launchBrowser();
 });
@@ -27,15 +19,8 @@ after(async () => {
 const stateWith = (settings, days = {}) => ({ version: 1, months: { '2027-01': settings }, days });
 
 async function withApp(viewport, state, shot, measure) {
-  const context = await browser.newContext({
-    viewport, deviceScaleFactor: 2, hasTouch: true, timezoneId: 'Asia/Seoul', locale: 'ko-KR', serviceWorkers: 'block',
-  });
+  const { page, context } = await openApp(browser, server.url, { viewport, state });
   try {
-    await context.addInitScript((json) => localStorage.setItem('ifood.v1', json), JSON.stringify(state));
-    const page = await context.newPage();
-    await page.clock.setFixedTime(new Date('2027-01-27T10:00:00+09:00'));
-    await page.goto(server.url);
-    await page.waitForSelector('#calendar .week');
     await page.screenshot({ path: `${SHOTS}${shot}` });
     return await page.evaluate(measure);
   } finally {
@@ -90,6 +75,21 @@ test('a day cell is OVERHEAD_PX plus its slots tall', async () => {
     line: document.querySelector('.slot-input').getBoundingClientRect().height,
   }));
   assert.ok(Math.abs(h.cell - (OVERHEAD_PX + 5 * h.line)) <= 1, JSON.stringify(h));
+});
+
+test('three-syllable names fit in a slot (portrait 2 meals, landscape 3 meals)', async () => {
+  const days = { '2027-01-27': { '1-1': { name: '애호박', amount: null, unit: 'g' } } };
+  const cases = [
+    [PORTRAIT, { meals: 2, slots: 5 }, 'portrait-name.png'],
+    [LANDSCAPE, { meals: 3, slots: 7 }, 'landscape-name.png'],
+  ];
+  for (const [viewport, settings, shot] of cases) {
+    const e = await withApp(viewport, stateWith(settings, days), shot, () => {
+      const item = document.querySelector('.slot-item');
+      return { scrollWidth: item.scrollWidth, clientWidth: item.clientWidth, font: getComputedStyle(item).fontSize };
+    });
+    assert.ok(e.scrollWidth <= e.clientWidth, `${shot}: ${JSON.stringify(e)}`);
+  }
 });
 
 test('long names are cut with an ellipsis, not wrapped', async () => {

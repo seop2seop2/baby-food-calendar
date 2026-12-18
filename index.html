@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
+  <p id="install-hint" class="install-hint" hidden>홈 화면에 추가해서 쓰세요(공유 → 홈 화면에 추가). 사파리에서 적은 내용은 홈 화면 앱에 보이지 않고, 오래 열지 않으면 지워질 수 있습니다.</p>
   <header class="topbar">
     <div class="nav">
       <button id="prev-month" type="button" aria-label="이전 달">‹</button>
@@ -41,7 +42,7 @@
 
   <dialog id="item-dialog">
     <div class="item-form">
-      <p id="item-title"></p>
+      <p id="item-title" tabindex="-1" autofocus></p>
       <label>재료 <input id="item-name" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
       <label>용량 <input id="item-amount" type="text" inputmode="decimal" autocomplete="off">
         <select id="item-unit"><option value="g">g</option><option value="ml">ml</option></select></label>

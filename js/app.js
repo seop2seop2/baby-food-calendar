@@ -5,7 +5,7 @@ import {
   loadState, saveState, getMonthSettings, setMonthSettings, getItem, setItem, countHidden,
 } from './store.js';
 import { computeLayout } from './layout.js';
-import { renderCalendar, replaceSlot } from './calendar.js';
+import { renderCalendar, replaceSlot, applyLayout } from './calendar.js';
 import { openItemPopup, popupTitle } from './popup.js';
 import { exportBackup, parseBackup, readFileText } from './backup.js';
 
@@ -15,14 +15,19 @@ const REPLACE_CONFIRM = '지금 내용을 백업 파일 내용으로 바꿀까�
 const hiddenConfirm = (count) =>
   `숨겨질 재료가 ${count}개 있습니다. 지워지지는 않으며, 설정을 다시 늘리면 다시 보입니다. 바꿀까요?`;
 
-export function initApp({ window, document, storage, now }) {
+// clock은 지금 시각을 돌려주는 함수이다. 앱을 다시 열 때 오늘 날짜를 다시 확인하는 데 쓴다.
+export function initApp({ window, document, storage, clock = () => new Date() }) {
   const $ = (id) => document.getElementById(id);
   const calendar = $('calendar');
   const dialog = $('item-dialog');
-  const today = todayKey(now);
+  const start = clock();
   let state = loadState(storage);
-  let year = now.getFullYear();
-  let month = now.getMonth() + 1;
+  let today = todayKey(start);
+  let year = start.getFullYear();
+  let month = start.getMonth() + 1;
+
+  // 사파리 탭에서 쓰면 홈 화면 앱과 저장 공간이 달라 내용이 따로 놀고, 오래 안 열면 지워질 수 있다.
+  if (window.navigator.standalone === false) $('install-hint').hidden = false;
 
   const persist = () => {
     try {
@@ -41,8 +46,10 @@ export function initApp({ window, document, storage, now }) {
       state = setItem(state, date, meal, slot, item);
       persist();
     },
+    // 빈칸으로 남은 칸은 요소를 그대로 둔다(손글씨 입력이 그 요소를 대상으로 삼기 때문).
     onCommit(date, meal, slot) {
-      replaceSlot(calendar, date, meal, slot, getItem(state, date, meal, slot));
+      const item = getItem(state, date, meal, slot);
+      if (item) replaceSlot(calendar, date, meal, slot, item);
     },
     onOpenItem(date, meal, slot) {
       const item = getItem(state, date, meal, slot);
@@ -62,27 +69,33 @@ export function initApp({ window, document, storage, now }) {
     },
   };
 
+  function measure(settings) {
+    const weeks = buildMonthGrid(year, month).length;
+    const bottomInset = parseFloat(window.getComputedStyle(document.body).paddingBottom) || 0;
+    const available = window.innerHeight - calendar.getBoundingClientRect().top - bottomInset - 2;
+    return { available, layout: computeLayout({ available, weeks, slots: settings.slots }) };
+  }
+
+  // 달·설정·데이터가 바뀌었을 때: 달력을 새로 그린다.
   function render() {
     const settings = getMonthSettings(state, monthKey(year, month));
     $('month-title').textContent = `${year}년 ${month}월`;
     setPressed($('meals-seg'), settings.meals);
     setPressed($('slots-seg'), settings.slots);
 
-    const weeks = buildMonthGrid(year, month).length;
-    const bottomInset = parseFloat(window.getComputedStyle(document.body).paddingBottom) || 0;
-    const available = window.innerHeight - calendar.getBoundingClientRect().top - bottomInset - 2;
-    const layout = computeLayout({ available, weeks, slots: settings.slots });
+    const { available, layout } = measure(settings);
     renderCalendar(calendar, { year, month, settings, state, todayKey: today, layout }, handlers);
+    calendar.style.height = layout.scroll ? `${available}px` : '';
+    // 넘겨 보기일 때 이번 달을 열면 오늘이 있는 주부터 보여 준다.
+    const todayCell = layout.scroll ? calendar.querySelector('.day.today') : null;
+    calendar.scrollTop = todayCell ? todayCell.parentElement.offsetTop : 0;
+  }
 
-    if (layout.scroll) {
-      // 넘겨 보기일 때 이번 달을 열면 오늘이 있는 주부터 보여 준다.
-      calendar.style.height = `${available}px`;
-      const todayCell = calendar.querySelector('.day.today');
-      calendar.scrollTop = todayCell ? todayCell.parentElement.offsetTop : 0;
-    } else {
-      calendar.style.height = '';
-      calendar.scrollTop = 0;
-    }
+  // 화면 크기만 바뀌었을 때: 칸을 새로 만들지 않고 높이만 맞춘다(쓰고 있는 칸과 스크롤 위치 유지).
+  function relayout() {
+    const { available, layout } = measure(getMonthSettings(state, monthKey(year, month)));
+    applyLayout(calendar, layout);
+    calendar.style.height = layout.scroll ? `${available}px` : '';
   }
 
   function changeSetting(key, value) {
@@ -111,7 +124,7 @@ export function initApp({ window, document, storage, now }) {
   $('next-month').addEventListener('click', move(1));
 
   $('backup-save').addEventListener('click', () => {
-    exportBackup(state, { navigator: window.navigator, document, URL: window.URL, now: new Date() })
+    exportBackup(state, { navigator: window.navigator, document, URL: window.URL, now: clock() })
       .catch(() => window.alert(EXPORT_FAILED));
   });
   $('backup-load').addEventListener('click', () => $('backup-file').click());
@@ -133,28 +146,33 @@ export function initApp({ window, document, storage, now }) {
     }
   });
 
-  // 화면 크기가 바뀌면 다시 배치한다. 칸에 쓰는 중이면 다 쓰고 칸을 벗어날 때까지 미룬다.
   let scheduled = false;
-  let deferred = false;
-  const relayout = () => {
+  const scheduleRelayout = () => {
     if (scheduled) return;
     scheduled = true;
     window.requestAnimationFrame(() => {
       scheduled = false;
-      if (calendar.contains(document.activeElement)) {
-        deferred = true;
-        return;
-      }
-      render();
+      relayout();
     });
   };
-  calendar.addEventListener('focusout', () => {
-    if (!deferred) return;
-    deferred = false;
-    relayout();
+  window.addEventListener('resize', scheduleRelayout);
+  window.addEventListener('orientationchange', scheduleRelayout);
+
+  // 홈 화면 앱은 다시 열 때 새로 불러오지 않을 수 있으므로, 돌아올 때 오늘 날짜를 다시 확인한다.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    const now = clock();
+    const next = todayKey(now);
+    if (next === today) return;
+    const viewingToday = monthKey(year, month) === today.slice(0, 7);
+    today = next;
+    if (viewingToday) {
+      year = now.getFullYear();
+      month = now.getMonth() + 1;
+    }
+    if (calendar.contains(document.activeElement)) document.activeElement.blur();
+    render();
   });
-  window.addEventListener('resize', relayout);
-  window.addEventListener('orientationchange', relayout);
 
   render();
   return { getState: () => state };

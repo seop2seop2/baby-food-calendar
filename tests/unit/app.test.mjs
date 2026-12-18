@@ -20,8 +20,18 @@ beforeEach(() => {
   window.alert = (message) => {
     dialogs.alerts.push(message);
   };
-  initApp({ window, document, storage, now: new Date(2027, 0, 7) });
+  initApp({ window, document, storage, clock: () => new Date(2027, 0, 7) });
 });
+
+// 시계를 바꿔 가며 쓰는 테스트용: 새 문서에서 앱을 다시 띄운다.
+function restart({ clock, standalone } = {}) {
+  ({ window, document } = loadIndex());
+  storage = new MemoryStorage();
+  if (standalone !== undefined) {
+    Object.defineProperty(window.navigator, 'standalone', { value: standalone, configurable: true });
+  }
+  initApp({ window, document, storage, clock: clock ?? (() => new Date(2027, 0, 7)) });
+}
 
 const $ = (selector) => document.querySelector(selector);
 const slot = (d, m, s) => $(`[data-date="${d}"][data-meal="${m}"][data-slot="${s}"]`);
@@ -83,13 +93,54 @@ test('moving on to the next slot keeps it focused (Review Focus 1)', () => {
   assert.equal(slot('2027-01-07', 1, 1).className, 'slot-item');
 });
 
-test('a resize while writing does not take the slot away (Review Focus 1)', async () => {
+test('a resize while writing re-lays out without taking the slot away (Review Focus 1)', async () => {
   const input = slot('2027-01-07', 1, 1);
   write(input, '쌀');
+  Object.defineProperty(window, 'innerHeight', { value: 300, configurable: true });
   window.dispatchEvent(new window.Event('resize'));
   await wait(50);
   assert.equal(document.activeElement, input);
   assert.ok(input.isConnected);
+  assert.ok($('#calendar').classList.contains('scroll'), 'the smaller screen switched to scrolling');
+  assert.equal($('#calendar').style.getPropertyValue('--line'), '16px');
+});
+
+test('leaving an empty slot keeps the same element for handwriting', () => {
+  const first = slot('2027-01-07', 1, 1);
+  first.focus();
+  slot('2027-01-07', 1, 2).focus();
+  assert.equal(slot('2027-01-07', 1, 1), first);
+});
+
+test('coming back on a new day moves today and the month being viewed', () => {
+  let current = new Date(2027, 0, 31, 23, 59);
+  restart({ clock: () => current });
+  assert.equal($('#month-title').textContent, '2027년 1월');
+  current = new Date(2027, 1, 1, 8, 0);
+  document.dispatchEvent(new window.Event('visibilitychange'));
+  assert.equal($('#month-title').textContent, '2027년 2월');
+  assert.ok($('.day[data-date="2027-02-01"]').classList.contains('today'));
+});
+
+test('coming back on a new day keeps another month the user was planning', () => {
+  let current = new Date(2027, 0, 31, 23, 59);
+  restart({ clock: () => current });
+  $('#next-month').click();
+  $('#next-month').click();
+  current = new Date(2027, 1, 1, 8, 0);
+  document.dispatchEvent(new window.Event('visibilitychange'));
+  assert.equal($('#month-title').textContent, '2027년 3월');
+});
+
+test('in a Safari tab, a notice asks to use the home-screen app', () => {
+  restart({ standalone: false });
+  assert.equal($('#install-hint').hidden, false);
+});
+
+test('the notice stays hidden in the home-screen app and other browsers', () => {
+  assert.equal($('#install-hint').hidden, true);
+  restart({ standalone: true });
+  assert.equal($('#install-hint').hidden, true);
 });
 
 test('switching to 3 meals saves and redraws', () => {

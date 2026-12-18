@@ -1,7 +1,7 @@
 // 브라우저 진입점.
 import { initApp } from './app.js';
 
-initApp({ window, document, storage: window.localStorage, now: new Date() });
+initApp({ window, document, storage: window.localStorage });
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});

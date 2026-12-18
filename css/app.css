@@ -26,6 +26,17 @@ body {
   -webkit-text-size-adjust: 100%;
 }
 
+/* 사파리 탭에서 열었을 때만 보이는 안내 */
+.install-hint {
+  margin: 0;
+  padding: 6px 10px;
+  font-size: 13px;
+  line-height: 1.4;
+  background: #fff6cc;
+  border-bottom: 1px solid #e6d58a;
+}
+.install-hint[hidden] { display: none; }
+
 /* 상단 막대 */
 .topbar {
   display: flex;
@@ -116,7 +127,8 @@ body {
 .meal-head span { flex: 1; text-align: center; }
 
 .meals { display: flex; }
-.meal { flex: 1; min-width: 0; padding: 0 2px; }
+/* 끼니 단의 폭을 기준으로 글자 크기를 줄일 수 있도록 컨테이너로 둔다(아래 cqw). */
+.meal { flex: 1; min-width: 0; padding: 0 1px; container-type: inline-size; }
 .meal + .meal { border-left: 1px dashed var(--rule); }
 
 .slot-input,
@@ -125,9 +137,11 @@ body {
   width: 100%;
   height: var(--line);
   margin: 0;
-  padding: 0 2px;
+  padding: 0 1px;
   font: inherit;
   font-size: var(--font);
+  /* 세 글자 이름(애호박, 소고기 등)이 단 폭에 들어가도록 글자 크기를 제한한다. 최소 12px. */
+  font-size: max(12px, min(var(--font), calc((100cqw - 2px) / 3.2)));
   line-height: calc(var(--line) - 1px);
   color: var(--ink);
   text-align: left;
@@ -152,8 +166,11 @@ body {
   border-radius: 12px;
 }
 #item-dialog::backdrop { background: rgba(0, 0, 0, 0.25); }
-.item-form { display: grid; gap: 10px; font-size: 16px; }
+/* 한 열 격자의 폭을 창 안으로 묶어 둔다(입력칸 본래 폭 때문에 창이 옆으로 넘치지 않도록). */
+.item-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; font-size: 16px; }
+.item-form > * { min-width: 0; }
 #item-title { margin: 0; font-weight: 600; }
+#item-title:focus { outline: none; }
 .item-form label { display: flex; align-items: center; gap: 8px; }
 .item-form input {
   flex: 1;
