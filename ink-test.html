@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>펜슬 손글씨 시험</title>
+<!-- 시험용 임시 화면. 달력 앱과 무관하며 아무것도 저장하지 않는다. 손글씨 기능을 만든 뒤 지운다. -->
+<style>
+  :root { --ink: #1a1a1a; --muted: #8a8a8a; --rule: #d0d0d0; color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 14px max(14px, env(safe-area-inset-right)) 48px max(14px, env(safe-area-inset-left));
+    font-family: -apple-system, "Apple SD Gothic Neo", sans-serif;
+    color: var(--ink);
+    background: #fff;
+  }
+  h1 { font-size: 19px; margin: 0 0 8px; }
+  ol { margin: 0 0 8px; padding-left: 20px; font-size: 14px; line-height: 1.55; }
+  .note { font-size: 12px; color: var(--muted); margin: 0 0 12px; }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; font-size: 14px; }
+  .tools button {
+    font: inherit; font-size: 14px; padding: 6px 12px;
+    border: 1px solid var(--rule); border-radius: 6px; background: #fff; color: var(--ink);
+  }
+  .tools button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; margin-bottom: 16px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  .pad { display: flex; flex-wrap: wrap; gap: 26px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .sample h2 { font-size: 13px; font-weight: 600; color: var(--muted); margin: 0 0 6px; }
+  .week { display: flex; border-top: 1px solid var(--ink); }
+  .day { padding: 3px 2px; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  .day:first-child { border-left: 1px solid var(--rule); }
+  .date-num { height: 15px; line-height: 15px; font-size: 12px; font-weight: 600; }
+  .meal-head { display: flex; height: 12px; line-height: 12px; font-size: 11px; color: var(--muted); }
+  .meal-head span { flex: 1; text-align: center; }
+  .meals { display: flex; margin-top: 3px; }
+  .meal { flex: 1; min-width: 0; padding: 0 1px; }
+  .meal + .meal { border-left: 1px dashed var(--rule); }
+  .slot { position: relative; overflow: hidden; border-bottom: 1px dotted #c4c4c4; }
+  .slot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
+  .slot path { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
+  .slot path.cut { stroke: #d32f2f; }
+</style>
+</head>
+<body>
+  <h1>펜슬 손글씨 시험 화면</h1>
+  <ol>
+    <li>두 손가락으로 확대한 뒤, 칸 안에 펜슬로 재료 이름을 써 보세요. 글자로 바뀌지 않고 쓴 그대로 남습니다. 칸 밖으로 나간 부분은 잘립니다.</li>
+    <li>손가락으로는 화면을 움직이거나 확대·축소만 됩니다.</li>
+    <li>빠르게 'ㅣ ㅡ ㅣ'를 그어서 세 획이 다 남는지 봐 주세요. 중간에 끊긴 획은 빨간색으로 보입니다. 손글씨 입력을 켰을 때와 껐을 때 둘 다 해 보면 좋습니다.</li>
+    <li>손바닥을 화면에 댄 채로 써도 화면이 밀리지 않는지 봐 주세요.</li>
+    <li>다 쓰고 원래 크기로 줄였을 때 글씨를 알아볼 만한지, 어느 굵기가 좋은지 봐 주세요.</li>
+  </ol>
+  <p class="note">이 화면은 시험용입니다. 여기 쓴 내용은 저장되지 않고, 달력 앱과도 상관없습니다.</p>
+
+  <div class="tools">
+    <span>굵기</span>
+    <button type="button" data-width="1" aria-pressed="false">가늘게</button>
+    <button type="button" data-width="1.5" aria-pressed="true">보통</button>
+    <button type="button" data-width="2" aria-pressed="false">굵게</button>
+    <button type="button" id="clear">모두 지우기</button>
+  </div>
+  <div class="stats">
+    <span>그은 획 <b id="n-strokes">0</b></span>
+    <span>끊긴 획 <b id="n-cut">0</b></span>
+    <span>쓰는 중 손바닥·손가락 닿음 <b id="n-palm">0</b></span>
+    <span>마지막 입력 <b id="last-type">-</b></span>
+  </div>
+
+  <div class="pad" id="pad">
+    <section class="sample">
+      <h2>세로 화면 · 2끼 · 5칸 크기</h2>
+      <div id="sample-portrait"></div>
+    </section>
+    <section class="sample">
+      <h2>가로 화면 · 3끼 · 7칸 크기 (가장 작은 칸)</h2>
+      <div id="sample-landscape"></div>
+    </section>
+  </div>
+
+<script>
+(() => {
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const pad = document.getElementById('pad');
+  const stats = { strokes: 0, cut: 0, palm: 0 };
+  const TYPE_NAMES = { pen: '펜슬', touch: '손가락', mouse: '마우스' };
+  let strokeWidth = 1.5;
+  let active = null;
+  let lastPenUp = 0;
+
+  // 달력 앱과 같은 칸 크기(세로 2끼·5칸: 칸 높이 약 29px, 가로 3끼·7칸: 16px)로 3일치를 그린다.
+  function buildSample(rootId, { meals, slots, slotHeight, dayWidth, firstDate }) {
+    const week = document.createElement('div');
+    week.className = 'week';
+    for (let d = 0; d < 3; d++) {
+      const day = document.createElement('div');
+      day.className = 'day';
+      day.style.width = `${dayWidth}px`;
+      const num = document.createElement('div');
+      num.className = 'date-num';
+      num.textContent = String(firstDate + d);
+      const head = document.createElement('div');
+      head.className = 'meal-head';
+      const cols = document.createElement('div');
+      cols.className = 'meals';
+      for (let m = 1; m <= meals; m++) {
+        const label = document.createElement('span');
+        label.textContent = `${m}끼`;
+        head.append(label);
+        const col = document.createElement('div');
+        col.className = 'meal';
+        for (let s = 0; s < slots; s++) {
+          const slot = document.createElement('div');
+          slot.className = 'slot';
+          slot.style.height = `${slotHeight}px`;
+          slot.append(document.createElementNS(SVGNS, 'svg'));
+          col.append(slot);
+        }
+        cols.append(col);
+      }
+      day.append(num, head, cols);
+      week.append(day);
+    }
+    document.getElementById(rootId).append(week);
+  }
+
+  buildSample('sample-portrait', { meals: 2, slots: 5, slotHeight: 29, dayWidth: 107, firstDate: 7 });
+  buildSample('sample-landscape', { meals: 3, slots: 7, slotHeight: 16, dayWidth: 162, firstDate: 14 });
+
+  const show = () => {
+    document.getElementById('n-strokes').textContent = String(stats.strokes);
+    document.getElementById('n-cut').textContent = String(stats.cut);
+    document.getElementById('n-palm').textContent = String(stats.palm);
+  };
+
+  const point = (event) =>
+    `${(event.clientX - active.rect.left).toFixed(2)} ${(event.clientY - active.rect.top).toFixed(2)}`;
+
+  // 펜슬은 칸에 쓰고, 손가락은 아무것도 쓰지 않는다(화면 이동·확대는 브라우저가 처리).
+  pad.addEventListener('pointerdown', (event) => {
+    document.getElementById('last-type').textContent = TYPE_NAMES[event.pointerType] || event.pointerType;
+    if (event.pointerType !== 'pen') return;
+    const slot = event.target.closest && event.target.closest('.slot');
+    if (!slot) return;
+    event.preventDefault();
+    try { slot.setPointerCapture(event.pointerId); } catch (error) { /* 합성 이벤트 등 */ }
+    active = { id: event.pointerId, rect: slot.getBoundingClientRect(), path: document.createElementNS(SVGNS, 'path') };
+    active.d = `M${point(event)}`;
+    active.path.setAttribute('stroke-width', String(strokeWidth));
+    active.path.setAttribute('d', `${active.d} l0.01 0`); // 점 하나만 찍어도 보이게
+    slot.querySelector('svg').append(active.path);
+    stats.strokes += 1;
+    show();
+  });
+
+  pad.addEventListener('pointermove', (event) => {
+    if (!active || event.pointerId !== active.id) return;
+    const coalesced = typeof event.getCoalescedEvents === 'function' ? event.getCoalescedEvents() : [];
+    for (const each of coalesced.length ? coalesced : [event]) active.d += ` L${point(each)}`;
+    active.path.setAttribute('d', active.d);
+  });
+
+  const finish = (cut) => (event) => {
+    if (!active || event.pointerId !== active.id) return;
+    if (cut) {
+      active.path.classList.add('cut');
+      stats.cut += 1;
+      show();
+    }
+    active = null;
+    lastPenUp = Date.now();
+  };
+  pad.addEventListener('pointerup', finish(false));
+  pad.addEventListener('pointercancel', finish(true));
+
+  // 펜슬이 닿아 있는 동안에는 화면이 밀리지 않게 막고, 그 사이 손바닥·손가락이 닿은 횟수를 센다.
+  const hasStylus = (touches) => Array.prototype.some.call(touches, (t) => t.touchType === 'stylus');
+  pad.addEventListener('touchstart', (event) => {
+    for (const touch of event.changedTouches) {
+      if (touch.touchType !== 'stylus' && (active || Date.now() - lastPenUp < 700)) stats.palm += 1;
+    }
+    if (hasStylus(event.touches)) event.preventDefault();
+    show();
+  }, { passive: false });
+  pad.addEventListener('touchmove', (event) => {
+    if (hasStylus(event.touches)) event.preventDefault();
+  }, { passive: false });
+
+  for (const button of document.querySelectorAll('[data-width]')) {
+    button.addEventListener('click', () => {
+      strokeWidth = Number(button.dataset.width);
+      for (const other of document.querySelectorAll('[data-width]')) {
+        other.setAttribute('aria-pressed', String(other === button));
+      }
+    });
+  }
+
+  document.getElementById('clear').addEventListener('click', () => {
+    for (const svg of pad.querySelectorAll('.slot svg')) svg.replaceChildren();
+    stats.strokes = 0;
+    stats.cut = 0;
+    stats.palm = 0;
+    show();
+  });
+})();
+</script>
+</body>
+</html>
