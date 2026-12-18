@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>이유식 식단 달력</title>
+</head>
+<body>
+  <dialog id="item-dialog">
+    <div class="item-form">
+      <p id="item-title"></p>
+      <label>재료 <input id="item-name" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <label>용량 <input id="item-amount" type="text" inputmode="decimal" autocomplete="off">
+        <select id="item-unit"><option value="g">g</option><option value="ml">ml</option></select></label>
+      <p id="item-error" role="alert"></p>
+      <div class="item-actions"><button id="item-delete" type="button">삭제</button><button id="item-close" type="button">닫기</button></div>
+    </div>
+  </dialog>
+</body>
+</html>
